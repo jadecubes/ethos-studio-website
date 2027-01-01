@@ -13,3 +13,7 @@ A scroll-driven portfolio in English, 正體中文 and 简体中文. Plain HTML,
 - After changing a CSS or JS file, raise the number in `?v=` in all three HTML files so that browsers load the new version.
 - The contact form shows Google Maps where Google opens. Elsewhere, such as in mainland China, it keeps showing `studio/hsinchu.webp`, drawn from OpenStreetMap data, whose credit must stay visible.
 - To publish, serve the folder as it is. `index.html` is at the root.
+
+## Publishing
+
+Cloudflare publishes `main` after every push (`wrangler.jsonc`). `.assetsignore` lists the files that stay off the website, and `_headers` lets browsers keep pictures, styles and scripts for a week, so give a changed picture a new name.

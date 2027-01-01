@@ -1,0 +1,6 @@
+{
+  // Cloudflare publishes this folder as it is; the name must match the project in the dashboard.
+  "name": "ethos-studio-website",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." }
+}
