@@ -16,6 +16,6 @@ document.currentScript.insertAdjacentHTML('beforebegin', `
     </form>
     <div class="place"><img src="${new URL('hsinchu.webp', document.currentScript.src)}" alt="Map of Hsinchu City"><a href="https://www.openstreetmap.org/copyright">© OpenMapTiles © OpenStreetMap</a></div>
   </div>
-  <p class="rights">© <span id="year">2027</span> <span data-t="z16">Ethos Studio. All rights reserved.</span></p>
+  <p class="rights">© <span id="year">2027</span> Ethos Studio</p>
 </div></section>
 `)
