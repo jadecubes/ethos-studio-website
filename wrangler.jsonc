@@ -1,6 +1,10 @@
 {
-  // Cloudflare publishes this folder as it is; the name must match the project in the dashboard.
+  // Cloudflare publishes this folder as it is, and worker.js sends the contact form. The name must match the project in the dashboard.
   "name": "ethos-studio-website",
+  "main": "worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "." }
+  "assets": { "directory": "." },
+  "send_email": [{ "name": "EMAIL", "destination_address": "debra321@hotmail.com" }],
+  // five letters a minute from one connection
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1", "simple": { "limit": 5, "period": 60 } }]
 }

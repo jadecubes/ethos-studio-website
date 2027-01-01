@@ -113,14 +113,22 @@ if ($('.thanks')) {
   scene('contact', { rests: [1], layout: w.layout, update(p, e, time) { w.draw(time, mix(1.7, 1, inOut(p)), mix(.86, .3, p), mix(2.2, .8, p), .5); put(thanks, { y: (1 - out(e)) * H * .2, o: span(e, .5, .95) }) } })
 }
 if ($('.reach')) { // the studio's contact form
-  const w = water($('.touch .water')), reach = $('.reach'), form = $('form', reach), note = $('[role=status] p', form)
+  const w = water($('.touch .water')), reach = $('.reach'), form = $('form', reach), button = $('button', form), ask = () => { sum = [0, 0].map(() => 1 + Math.floor(Math.random() * 9)); $('b', form).textContent = sum.join(' + ') }
+  let sum; ask()
   $('#year').textContent = new Date().getFullYear()
   scene('contact', { rests: [1], layout: w.layout, update(p, e, time) { w.draw(time, mix(1.5, 1, out(e)), mix(.7, .3, out(e)), .8, .42); put(reach, { y: (1 - out(e)) * H * .12, o: span(e, .25, .7) }) } })
-  // The site has no server of its own: the form writes the letter, and the visitor's own email app sends it.
-  form.addEventListener('submit', e => {
-    e.preventDefault(); const text = form.message, about = $(':checked + span', form)?.textContent, enc = s => encodeURIComponent(s.replace(/\r?\n/g, '\r\n'))
+  const say = when => { for (const p of $$('[role=status] p', form)) p.hidden = !p.dataset.when.split(' ').includes(when); later() }
+  // worker.js sends the letter to the studio. If it can't, the note offers the visitor's own email app, with the letter already in it.
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); const text = form.message, enc = s => encodeURIComponent(s.replace(/\r?\n/g, '\r\n'))
     text.value = text.value.trim(); if (!form.reportValidity()) return
-    Object.assign(document.createElement('a'), { href: `${form.action}?subject=${enc('Ethos Studio' + (about ? ' – ' + about : ''))}&body=${enc(text.value)}` }).click(); note.hidden = false; later()
+    const answer = +form.sum.value.normalize('NFKC'), about = $(':checked + span', form)?.textContent, message = text.value
+    if (answer !== sum[0] + sum[1]) { say('sum'); form.sum.select(); return }
+    $('[role=status] a', form).href = `mailto:debra321@hotmail.com?subject=${enc('Ethos Studio' + (about ? ' – ' + about : ''))}&body=${enc(message)}`
+    button.disabled = true; say('wait')
+    const r = await fetch('/api/contact', { method: 'POST', body: JSON.stringify({ about, email: form.email.value, message, sum: [...sum, answer] }), signal: AbortSignal.timeout?.(20000) }).catch(() => null)
+    button.disabled = false; say(!r ? 'lost' : r.ok ? 'sent' : r.status === 429 ? 'busy' : 'fail')
+    if (r?.ok) { if (text.value.trim() === message) text.value = ''; form.sum.value = ''; ask() }
   })
 }
 

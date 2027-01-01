@@ -118,7 +118,14 @@ em { font-style: normal; color: var(--text); }
 .reach fieldset input:checked + span { color: #fff; background: var(--ink); }
 .reach fieldset input:focus-visible + span { outline: 2px solid #ff9a4d; outline-offset: 2px; }
 .reach .note { margin: .2em 0 0; }
-.reach textarea { display: block; width: 100%; min-height: 7.5em; margin: 10px 0 18px; padding: 12px 14px; border: 1px solid #8b8e98; border-radius: 12px; font: 400 1.0625rem/1.4 var(--sans); color: inherit; background: #fff; resize: vertical; scroll-margin: 96px 0; }
+.reach :is(textarea, [type=email], .sum input) { display: block; width: 100%; margin: 10px 0 18px; padding: 12px 14px; border: 1px solid #8b8e98; border-radius: 12px; font: 400 1.0625rem/1.4 var(--sans); color: inherit; background: #fff; scroll-margin: 96px 0; }
+.reach textarea { min-height: 6.2em; resize: vertical; }
+.reach form > .sum { display: flex; align-items: center; gap: 10px; }
+.reach .sum b { font-weight: inherit; }
+.reach .sum input { width: 4.5em; margin: 0; }
+.reach .note a { color: inherit; }
+.reach .sum + button { margin-top: 20px; }
+.reach button:disabled { opacity: .5; cursor: default; }
 .reach [role=status] p { margin-top: 1em; }
 .rights { position: relative; padding: 14px 6vw 20px; text-align: center; font-size: .875rem; }
 .narrow .reach { grid-template-columns: minmax(0, 560px); justify-content: center; gap: 28px; }
