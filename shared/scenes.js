@@ -299,7 +299,7 @@ if (on('puzzle')) {
       cx.setTransform(D, 0, 0, D, 0, 0); cx.globalAlpha = 1; cx.globalCompositeOperation = 'lighter'; glow(ox + HOLE.x * pw, oy + HOLE.y * ph, ph * mix(.25, .75, span(p, .9, .985)), '240,140,50', .5 * flash)
     }
   })
-  img.onload = cut; img.src = '../design/images/mona-lisa.jpg'
+  img.onload = cut; img.src = '../design/images/mona-lisa.webp'
 }
 
 /* ---------- camera over a still image inside a frame ---------- */
@@ -373,7 +373,7 @@ if (on('exhibition')) {
   const tables = [[-290, -200, 100, 150, 70], [-120, 100, 190, 84, 66], [170, 70, 118, 130, 66]].map(([x, z, w, d, h]) => { const b = make('div', 'box', up); return [plane(w, d, `translate3d(${x}px,${-h}px,${z}px) rotateX(90deg)`, '', b), plane(w, h, `translate3d(${x}px,${-h}px,${z + d}px)`, '', b), plane(d, h, `translate3d(${x}px,${-h}px,${z}px) rotateY(-90deg)`, '', b), plane(d, h, `translate3d(${x + w}px,${-h}px,${z}px) rotateY(-90deg)`, '', b)] })
   const beams = [plane(RW, 38, `translate3d(${L}px,${-RH}px,210px)`, 'beam'), plane(RD, 38, `translate3d(${L}px,${-RH}px,${B}px) rotateY(-90deg)`, 'beam')]; beams[0].textContent = '萬合生技 欣安診所'
   plane(8, RH, `translate3d(${L - 4}px,${-RH}px,210px)`); plane(8, RH, `translate3d(${L}px,${-RH}px,206px) rotateY(-90deg)`); plane(8, RH, `translate3d(${-L - 4}px,${-RH}px,210px)`)
-  const roll = make('img', '', up, { width: '100px', height: '214px', transformOrigin: '0 100%' }), sign = make('img', '', up, { width: '46px', height: '120px', transformOrigin: '50% 100%' }); roll.src = '../design/images/booth-banner.jpg'; sign.src = '../design/images/booth-sign.jpg'; roll.alt = sign.alt = ''
+  const roll = make('img', '', up, { width: '100px', height: '214px', transformOrigin: '0 100%' }), sign = make('img', '', up, { width: '46px', height: '120px', transformOrigin: '50% 100%' }); roll.src = '../design/images/booth-banner.webp'; sign.src = '../design/images/booth-sign.webp'; roll.alt = sign.alt = ''
   scene('exhibition', {
     rests: [0, .27, .73, 1],
     layout() { const r = space(art); fitS = Math.min(r.w / 860, r.h / 520); R = { a: fit(r, ratio(p2, 1.08)) }; size(p2, R.a); const k = fit({ w: r.w * .62, h: r.h * .62 }, ratio(p1, 1.12)); size(p1, { ...k, x: r.w - k.w, y: r.h - k.h }) },
@@ -450,14 +450,22 @@ function mark(id) { // lights up the part of the site the visitor is in
   const to = { about: 0, designer: 0, contact: 2 }[id] ?? (on('graphic') && id !== 'cover' ? 1 : -1)
   links.forEach((a, i) => i === to && a.getAttribute('href')[0] === '#' ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'))
 }
+// Google does not open everywhere, for example in mainland China. The contact form shows a picture of the map until Google answers.
+const place = $('.place'); let google = false
+function showMap() {
+  if (!google) return
+  const map = make('iframe'); map.setAttribute('aria-label', 'Google Maps: Hsinchu City'); map.loading = 'lazy'; map.allowFullscreen = true
+  map.src = `https://www.google.com/maps?q=Hsinchu+City,+Taiwan&z=11&output=embed&hl=${{ 'zh-Hant': 'zh-TW', 'zh-Hans': 'zh-CN' }[root.lang] || 'en'}`
+  place.replaceChildren(map) // a new frame each time, because a new address in the old one would be a step for the Back button
+}
+if (place) fetch('https://www.google.com/favicon.ico', { mode: 'no-cors' }).then(() => { google = true; showMap() }, () => {})
 function setLang(l) {
   const t = TEXT[l] || {}; root.lang = { 'zh-tw': 'zh-Hant', 'zh-cn': 'zh-Hans' }[l] || 'en'
   // Chinese has no spaces, so browsers break a line inside a word. A <wbr> after each word keeps words whole.
   const cut = root.lang !== 'en' && Intl.Segmenter && new Intl.Segmenter(root.lang, { granularity: 'word' }), whole = html => html.replace(/[^<>]+(?![^<]*>)/g, text => text.split(WORDS).flatMap((part, i) => i % 2 ? part : [...cut.segment(part)].map(w => w.segment)).join('<wbr>')).replace(/(?=<em>)|(?<=<\/em>)/g, '<wbr>').replace(/(<wbr>)+(?=(<[^>]*>)*[，。、：！？”」』）])|(?<=[“「『（])<wbr>/g, '').replace(/[^<>]*[“「『（”」』）][^<>]*/g, '<span class="keep">$&</span>') // Safari may leave a quotation mark alone at the end of a line
   for (const s of slots) { const html = t[s.k] ?? s.en; s.el.innerHTML = (cut ? (s.el.matches('.lead, .note, .topic') ? whole(html) : html).replace(/。$/, '<span class="end">。</span>') : html).replaceAll('Ice-Fire', '<span class="keep">Ice-Fire</span>') } // not broken at its hyphen
   $('[data-alt]')?.setAttribute('aria-label', t.alt || 'Poster: the Mona Lisa as a jigsaw puzzle. Her mouth and chin are filled in with orange pieces from a different puzzle.')
-  const map = $('.place'), src = `https://www.google.com/maps?q=Hsinchu+City,+Taiwan&z=11&output=embed&hl=${{ 'zh-tw': 'zh-TW', 'zh-cn': 'zh-CN' }[l] || 'en'}`
-  if (map && map.src !== src) { const fresh = map.cloneNode(); fresh.src = src; map.replaceWith(fresh) } // a new frame, because a new address in the old one would be a step for the Back button
+  showMap()
   lang.value = l; try { localStorage.setItem('lang', l) } catch { /* private mode */ }
   measure()
 }
