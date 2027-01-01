@@ -472,10 +472,10 @@ function setLang(l) {
   for (const s of slots) { const html = t[s.k] ?? s.en; s.el.innerHTML = (cut ? (s.el.matches('.lead, .note, .topic') ? whole(html) : html).replace(/。$/, '<span class="end">。</span>') : html).replaceAll('Ice-Fire', '<span class="keep">Ice-Fire</span>') } // not broken at its hyphen
   $('[data-alt]')?.setAttribute('aria-label', t.alt || 'Poster: the Mona Lisa as a jigsaw puzzle. Her mouth and chin are filled in with orange pieces from a different puzzle.')
   showMap()
-  lang.value = l; try { localStorage.setItem('lang', l) } catch { /* private mode */ }
+  lang.value = l
   measure()
 }
-lang.addEventListener('change', () => setLang(lang.value))
+lang.addEventListener('change', () => { keep('localStorage', 'chosen', lang.value); setLang(lang.value) })
 const toggle = open => menu.setAttribute('aria-expanded', open)
 menu.addEventListener('click', () => toggle(menu.getAttribute('aria-expanded') !== 'true'))
 document.addEventListener('click', e => { if (!menu.contains(e.target)) toggle(false) })
@@ -487,12 +487,19 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false
 for (const i of $$('main img')) { i.addEventListener('load', () => later()); if (i.complete && !i.naturalWidth) again({ target: i }) }
 let timer; function later() { clearTimeout(timer); timer = setTimeout(measure, 120) }
 addEventListener('resize', resized); still.addEventListener('change', measure); document.fonts?.ready.then(later)
-function savedLang() {
-  let l; try { l = localStorage.getItem('lang') } catch { /* private mode */ }
-  const n = navigator.language.toLowerCase(); return l === 'en' || TEXT[l] ? l : /^zh-(tw|hk|mo|hant)/.test(n) ? 'zh-tw' : n.startsWith('zh') ? 'zh-cn' : 'en'
+function keep(store, key, value) { try { return value ? window[store].setItem(key, value) : window[store].getItem(key) } catch { /* private mode */ } }
+/** The visitor's own choice comes first, then a browser in Chinese, then the country they are in. */
+function pickLang() {
+  const l = keep('localStorage', 'chosen'), n = navigator.language.toLowerCase()
+  return l === 'en' || TEXT[l] ? l : /^zh-(tw|hk|mo|hant)/.test(n) ? 'zh-tw' : n.startsWith('zh') ? 'zh-cn' : keep('sessionStorage', 'country')
 }
-setLang(savedLang())
-addEventListener('pageshow', e => { if (e.persisted) setLang(savedLang()) }) // the Back button can bring a page back in the old language
+setLang(pickLang() || 'en')
+// Cloudflare answers this address on every website it serves, and loc is the country of the visitor's connection.
+if (!pickLang() && location.protocol !== 'file:') fetch('/cdn-cgi/trace').then(r => r.text()).then(t => {
+  const l = { TW: 'zh-tw', HK: 'zh-tw', MO: 'zh-tw', CN: 'zh-cn' }[/^loc=(\w+)$/m.exec(t)?.[1]] || 'en'
+  keep('sessionStorage', 'country', l); if (!keep('localStorage', 'chosen') && l !== lang.value) setLang(l)
+}).catch(() => {})
+addEventListener('pageshow', e => { if (e.persisted) setLang(pickLang() || 'en') }) // the Back button can bring a page back in the old language
 // With #about in the address, Safari can go Back to About instead of the place the visitor left, so it is removed on the way out.
 addEventListener('click', e => { if (e.target.closest('a[href*=".html"]')) history.replaceState(null, '', location.pathname) })
 Y = scrollY; requestAnimationFrame(frame)
