@@ -6,6 +6,13 @@ const still = matchMedia('(prefers-reduced-motion: reduce)'), root = document.do
 let W = 0, H = 0, wide = true
 /** Every page loads this file, and each block below runs only where its scene is. */
 const on = id => document.getElementById(id)
+/** An unsteady line can lose a picture, so it is asked for again. 'reload' also replaces a failed answer that the browser kept. */
+function again({ target: im }) {
+  const n = im.tries = (im.tries || 0) + 1
+  if (n < 5) setTimeout(() => fetch(im.src, { cache: 'reload' }).catch(() => {}).then(() => { im.src = im.src }), n * 1000)
+}
+const picture = (src, onload) => Object.assign(new Image, { onload, onerror: again, src })
+addEventListener('error', e => { if (e.target.tagName === 'IMG') again(e) }, true)
 
 /** Values held at each stop [p, a, b, ...] and eased between them. */
 function track(p, stops) {
@@ -65,7 +72,7 @@ function frame(now) {
 /* ---------- cover and contact: moving water ---------- */
 /** data-src is the picture. data-line is the horizon, as a part of its height: the water below it ripples, and the clouds above it drift toward the visitor. */
 function water(cv) {
-  const c = cv.getContext('2d'), im = Object.assign(new Image, { src: cv.dataset.src, onload: () => later() }), line = +cv.dataset.line || 0; let k = 1
+  const c = cv.getContext('2d'), im = picture(cv.dataset.src, () => later()), line = +cv.dataset.line || 0; let k = 1
   return {
     layout() { k = Math.min(1.5, devicePixelRatio || 1); cv.width = W * k; cv.height = H * k },
     draw(time, zoom, pan, swell, shade) {
@@ -120,7 +127,7 @@ if ($('.reach')) { // the studio's contact form
 /* ---------- about: the opening line, then paint, then pixels ---------- */
 if (on('about')) { // the studio's page has the opening line only; Debra's page goes on with the paintings
   const statement = $('.statement'), copy = $$('#about .copy > *'), figs = $$('.wallart figure'), small = document.createElement('canvas'), blocks = [1, 7, 12, 18, 27, 40], more = figs.length > 0
-  const arts = figs.map(f => { const cv = $('canvas', f), im = Object.assign(new Image, { src: cv.dataset.src }); im.onload = () => { cv.now = 0; later() }; return { cv, im } })
+  const arts = figs.map(f => { const cv = $('canvas', f), im = picture(cv.dataset.src, () => { cv.now = 0; later() }); return { cv, im } })
   function paint({ cv, im }, block) {
     if (cv.now === block || !im.naturalWidth || !cv.width) return
     cv.now = block; const c = cv.getContext('2d'), w = cv.width, h = cv.height, r = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = w / r, sh = h / r, src = [im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh]
@@ -232,7 +239,7 @@ if (on('gallery')) row('gallery')
 
 /* ---------- puzzle ---------- */
 if (on('puzzle')) {
-  const stage = $('#puzzle .stage'), cv = $('#puzzle canvas'), cx = cv.getContext('2d'), [c1, c2, c3] = $$('#puzzle .cap'), hit = $('#puzzle .hit'), img = new Image, RATIO = 495 / 698, HOLE = { x: .434, y: .665 }
+  const stage = $('#puzzle .stage'), cv = $('#puzzle canvas'), cx = cv.getContext('2d'), [c1, c2, c3] = $$('#puzzle .cap'), hit = $('#puzzle .hit'), img = picture('../design/images/mona-lisa.webp', () => cut()), RATIO = 495 / 698, HOLE = { x: .434, y: .665 }
   let seed = 41; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
   const isPatch = (r, c) => (r === 9 || r === 10) && c >= 2 && c <= 6 || r === 11 && c >= 3 && c <= 5
   const P = PIECES.map(({ r, c, p }) => {
@@ -299,7 +306,6 @@ if (on('puzzle')) {
       cx.setTransform(D, 0, 0, D, 0, 0); cx.globalAlpha = 1; cx.globalCompositeOperation = 'lighter'; glow(ox + HOLE.x * pw, oy + HOLE.y * ph, ph * mix(.25, .75, span(p, .9, .985)), '240,140,50', .5 * flash)
     }
   })
-  img.onload = cut; img.src = '../design/images/mona-lisa.webp'
 }
 
 /* ---------- camera over a still image inside a frame ---------- */
@@ -478,7 +484,7 @@ const subs = $$('.sub'), shut = s => { if (s.contains(document.activeElement)) s
 for (const s of subs) { s.addEventListener('click', () => shut(s)); for (const type of ['pointerenter', 'focusin']) s.addEventListener(type, () => s.classList.remove('shut')) }
 addEventListener('keydown', e => { if (e.key === 'Escape') { toggle(false); subs.forEach(shut) } })
 document.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false) })
-for (const i of $$('main img')) if (!i.complete) i.addEventListener('load', () => later())
+for (const i of $$('main img')) { i.addEventListener('load', () => later()); if (i.complete && !i.naturalWidth) again({ target: i }) }
 let timer; function later() { clearTimeout(timer); timer = setTimeout(measure, 120) }
 addEventListener('resize', resized); still.addEventListener('change', measure); document.fonts?.ready.then(later)
 function savedLang() {
